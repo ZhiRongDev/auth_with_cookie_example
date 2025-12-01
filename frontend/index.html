@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JWT Auth Demo</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        #app {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button.secondary {
+            background: #6c757d;
+        }
+        
+        button.secondary:hover {
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+        
+        .message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .info-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .info-box h3 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        .info-box p {
+            margin: 5px 0;
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .info-box code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .dashboard {
+            text-align: center;
+        }
+        
+        .welcome {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .button-group button {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Login Form -->
+        <div v-if="!isAuthenticated" class="login-form">
+            <h1>🔐 JWT Authentication Demo</h1>
+            <p class="subtitle">Backend: FastAPI (localhost:8000) | Frontend: Vue (localhost:5173)</p>
+            
+            <div v-if="message" :class="['message', messageType]">
+                {{ message }}
+            </div>
+            
+            <form @submit.prevent="login">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        v-model="credentials.username" 
+                        placeholder="Enter any username"
+                        required
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        v-model="credentials.password" 
+                        placeholder="Enter any password"
+                        required
+                    >
+                </div>
+                
+                <button type="submit">Login</button>
+            </form>
+            
+            <div class="info-box">
+                <h3>ℹ️ How it works:</h3>
+                <p>1. Enter any username/password</p>
+                <p>2. Backend creates JWT and sets it as <code>HttpOnly</code> cookie</p>
+                <p>3. Cookie attributes: <code>SameSite=Lax</code>, <code>Secure</code>, <code>Path=/</code></p>
+                <p>4. All subsequent requests automatically include the cookie</p>
+            </div>
+        </div>
+        
+        <!-- Dashboard -->
+        <div v-else class="dashboard">
+            <div class="welcome">Welcome, {{ username }}! 👋</div>
+            
+            <div v-if="message" :class="['message', messageType]">
+                {{ message }}
+            </div>
+            
+            <div class="button-group">
+                <button @click="verifySession">Verify Session</button>
+                <button @click="getProtectedData">Get Protected Data</button>
+            </div>
+            
+            <button class="secondary" @click="logout">Logout</button>
+            
+            <div v-if="sessionInfo" class="info-box">
+                <h3>Session Information:</h3>
+                <p><strong>Username:</strong> {{ sessionInfo.username }}</p>
+                <p><strong>Token Preview:</strong> {{ sessionInfo.sessionId }}</p>
+                <p v-if="sessionInfo.expires">
+                    <strong>Expires:</strong> {{ new Date(sessionInfo.expires * 1000).toLocaleString() }}
+                </p>
+            </div>
+            
+            <div v-if="protectedData" class="info-box">
+                <h3>Protected Data:</h3>
+                <p>{{ protectedData }}</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    credentials: {
+                        username: '',
+                        password: ''
+                    },
+                    isAuthenticated: false,
+                    username: '',
+                    message: '',
+                    messageType: 'success',
+                    sessionInfo: null,
+                    protectedData: null,
+                    apiUrl: 'http://localhost:8000'
+                }
+            },
+            methods: {
+                async login() {
+                    try {
+                        const response = await fetch(`${this.apiUrl}/api/login`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            credentials: 'include', // Important: include cookies in request
+                            body: JSON.stringify(this.credentials)
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            this.isAuthenticated = true;
+                            this.username = data.username;
+                            this.showMessage('Login successful! JWT stored in HttpOnly cookie.', 'success');
+                            
+                            // Note: We cannot access the cookie from JavaScript due to HttpOnly
+                            console.log('Cookie is set but not accessible via document.cookie (HttpOnly protection)');
+                            console.log('Accessible cookies:', document.cookie);
+                        } else {
+                            this.showMessage(data.message, 'error');
+                        }
+                    } catch (error) {
+                        console.error('Login error:', error);
+                        this.showMessage('Login failed. Make sure backend is running on localhost:8000', 'error');
+                    }
+                },
+                
+                async verifySession() {
+                    try {
+                        console.log('Verifying session - cookie will be sent automatically');
+                        
+                        const response = await fetch(`${this.apiUrl}/api/verify-session`, {
+                            method: 'GET',
+                            credentials: 'include' // Important: include cookies
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            this.sessionInfo = data;
+                            this.showMessage('✅ Session verified! Check backend console for cookie details.', 'success');
+                            console.log('Session data:', data);
+                        } else {
+                            this.showMessage(data.message, 'error');
+                        }
+                    } catch (error) {
+                        console.error('Verification error:', error);
+                        this.showMessage('Verification failed', 'error');
+                    }
+                },
+                
+                async getProtectedData() {
+                    try {
+                        const response = await fetch(`${this.apiUrl}/api/protected`, {
+                            method: 'GET',
+                            credentials: 'include' // Important: include cookies
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            this.protectedData = data.message;
+                            this.showMessage('Protected data retrieved successfully!', 'success');
+                        } else {
+                            this.showMessage(data.message, 'error');
+                        }
+                    } catch (error) {
+                        console.error('Protected data error:', error);
+                        this.showMessage('Failed to get protected data', 'error');
+                    }
+                },
+                
+                async logout() {
+                    try {
+                        await fetch(`${this.apiUrl}/api/logout`, {
+                            method: 'POST',
+                            credentials: 'include'
+                        });
+                        
+                        this.isAuthenticated = false;
+                        this.username = '';
+                        this.sessionInfo = null;
+                        this.protectedData = null;
+                        this.credentials = { username: '', password: '' };
+                        this.showMessage('Logged out successfully', 'success');
+                    } catch (error) {
+                        console.error('Logout error:', error);
+                    }
+                },
+                
+                showMessage(msg, type) {
+                    this.message = msg;
+                    this.messageType = type;
+                    setTimeout(() => {
+                        this.message = '';
+                    }, 5000);
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
